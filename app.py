@@ -6,11 +6,16 @@
 
 
 # import the necessary packages
+import os
+import io
 import numpy as np
 import cv2
 import streamlit as st
 from PIL import Image
 
+# Get the directory where app.py is located
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODELS_DIR = os.path.join(BASE_DIR, "models")
 
 
 def colorizer(img):
@@ -18,10 +23,9 @@ def colorizer(img):
     img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
     # load our serialized black and white colorizer model and cluster
     # center points from disk
-    #Note: Please take in account the directories of your local system.
-    prototxt = r"D:\Work\freez\aaa\Colorizer\models\models_colorization_deploy_v2.prototxt"
-    model = r"D:\Work\freez\aaa\Colorizer\models\colorization_release_v2.caffemodel"
-    points = r"D:\Work\freez\aaa\Colorizer\models\pts_in_hull.npy"
+    prototxt = os.path.join(MODELS_DIR, "models_colorization_deploy_v2.prototxt")
+    model = os.path.join(MODELS_DIR, "colorization_release_v2.caffemodel")
+    points = os.path.join(MODELS_DIR, "pts_in_hull.npy")
     net = cv2.dnn.readNetFromCaffe(prototxt, model)
     pts = np.load(points)
     # add the cluster centers as 1x1 convolutions to the model
@@ -77,12 +81,26 @@ else:
     
     with col1:
         st.text("Your original image")
-        st.image(image, use_column_width=True)
+        st.image(image, use_container_width=True)
     
     with col2:
         st.text("Your colorized image")
         color = colorizer(img)
-        st.image(color, use_column_width=True)
+        st.image(color, use_container_width=True)
+    
+    # Download button for colorized image
+    color_pil = Image.fromarray(color)
+    buf = io.BytesIO()
+    color_pil.save(buf, format="PNG")
+    buf.seek(0)
+    
+    filename = os.path.splitext(file.name)[0] + "_colorized.png"
+    st.download_button(
+        label="Download Colorized Image",
+        data=buf,
+        file_name=filename,
+        mime="image/png"
+    )
     
     print("done!")
 
